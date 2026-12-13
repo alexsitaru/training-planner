@@ -1,0 +1,15 @@
+{
+  "name": "Training Planner · Fotbal",
+  "short_name": "Training Planner",
+  "description": "Planifică antrenamentele, biblioteca de exerciții și tabla tactică cu materiale de antrenament.",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a1310",
+  "theme_color": "#0a1310",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1310">
+  <meta name="description" content="Planifică antrenamentele, construiește biblioteca de exerciții și desenează-le pe tabla tactică.">
+  <title>Training Planner · Fotbal</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#dashboard" data-go="dashboard">
+    <span class="brand-mark"><svg viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="3" fill="#2c8a4d"/><path d="M16 6v20M2 11h4v10H2M30 11h-4v10h4" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="16" cy="16" r="3.6" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M9 21l5-6" stroke="#ffd21f" stroke-width="2" stroke-linecap="round"/><path d="M12 14.2h2.6v2.6" stroke="#ffd21f" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+    <span class="brand-txt"><b>Training</b> Planner<small>Fotbal · antrenamente și exerciții</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="status" id="appStatus">Date salvate pe acest dispozitiv</span>
+    <button class="btn ghost sm" data-go="board" type="button">✎ Tablă</button>
+    <button class="btn primary sm" data-act="newSession" type="button">+ Antrenament</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="sidenav" aria-label="Navigare principală">
+  <button class="active" data-page="dashboard" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="2"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg><span>Acasă</span></button>
+  <button data-page="calendar" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><circle cx="8" cy="17.5" r=".6"/></svg><span>Calendar</span></button>
+  <button data-page="sessions" type="button"><svg viewBox="0 0 24 24"><path d="M9 3.5h6v3H9z"/><path d="M7.5 5H5v16h14V5h-2.5"/><path d="M8.5 11.5h7M8.5 15h5"/></svg><span>Antrenamente</span></button>
+  <button data-page="library" type="button"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8.5 7.5h7"/></svg><span>Exerciții</span></button>
+  <button data-page="board" type="button"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M12 4.5v15"/><circle cx="12" cy="12" r="2.6"/><path d="M2.5 9h2.5v6H2.5M21.5 9H19v6h2.5"/></svg><span>Tablă tactică</span></button>
+</nav>
+
+<main id="main">
+<!-- ACASĂ -->
+<section id="dashboard" class="section active">
+  <div class="hero">
+    <div>
+      <p class="eyebrow" id="todayLabel"></p>
+      <h1>Planul echipei</h1>
+      <p class="sub">Antrenamente, exerciții desenate și calendarul lunii, toate într-un loc.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="btn primary" data-act="newSession" type="button">+ Antrenament nou</button>
+      <button class="btn" data-act="newBoard" type="button">✎ Desenează un exercițiu</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="dash-grid">
+    <div class="panel" id="nextPanel"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Săptămâna aceasta</h2><button class="link" data-go="calendar" type="button">Calendar →</button></div>
+      <div class="week" id="weekStrip"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Exerciții recente</h2><button class="link" data-go="library" type="button">Toată biblioteca →</button></div>
+    <div class="ex-grid compact" id="recentEx"></div>
+  </div>
+  <div class="panel backup">
+    <div><h2>Copie de siguranță</h2><p class="muted">Datele stau în browserul acestui dispozitiv. Fă din când în când o copie, ca să le poți muta pe alt telefon sau calculator.</p></div>
+    <div class="row-actions"><button class="btn" data-act="exportData" type="button">⬇ Descarcă copia</button><label class="btn ghost" for="importFile">⬆ Încarcă o copie</label><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+  </div>
+</section>
+
+<!-- CALENDAR -->
+<section id="calendar" class="section">
+  <div class="page-head">
+    <div><h1>Calendar</h1><p class="sub">Atinge o zi ca să planifici un antrenament în ea.</p></div>
+    <div class="month-nav"><button class="btn icon" data-act="prevMonth" type="button" aria-label="Luna anterioară">‹</button><b id="monthTitle"></b><button class="btn icon" data-act="nextMonth" type="button" aria-label="Luna următoare">›</button><button class="btn ghost sm" data-act="thisMonth" type="button">Azi</button></div>
+  </div>
+  <div class="cal" id="calGrid"></div>
+  <div class="panel"><h2 id="monthListTitle">În luna aceasta</h2><div id="monthList"></div></div>
+</section>
+
+<!-- ANTRENAMENTE -->
+<section id="sessions" class="section">
+  <div class="page-head">
+    <div><h1>Antrenamente</h1><p class="sub">Ședințele planificate, cu exercițiile din bibliotecă.</p></div>
+    <button class="btn primary" data-act="newSession" type="button">+ Antrenament nou</button>
+  </div>
+  <div class="chips" id="sessionFilter">
+    <button class="chip on" data-sf="upcoming" type="button">Următoarele</button>
+    <button class="chip" data-sf="past" type="button">Trecute</button>
+    <button class="chip" data-sf="all" type="button">Toate</button>
+  </div>
+  <div class="session-list" id="sessionList"></div>
+</section>
+
+<!-- BIBLIOTECĂ -->
+<section id="library" class="section">
+  <div class="page-head">
+    <div><h1>Biblioteca de exerciții</h1><p class="sub">Exercițiile tale, cu desenul de pe tabla tactică.</p></div>
+    <div class="row-actions"><button class="btn" data-act="newBoard" type="button">✎ Desenează nou</button><button class="btn primary" data-act="newExercise" type="button">+ Exercițiu</button></div>
+  </div>
+  <div class="lib-tools"><input id="exerciseSearch" type="search" placeholder="Caută exerciții…" aria-label="Caută exerciții"><div class="chips" id="catFilter"></div></div>
+  <div class="ex-grid" id="exerciseGrid"></div>
+</section>
+
+<!-- TABLA TACTICĂ -->
+<section id="board" class="section">
+  <div class="board-wrap" id="bdBoardWrap">
+    <div class="board-top">
+      <div class="bd-title">
+        <input id="bdName" placeholder="Numele exercițiului" maxlength="100" aria-label="Numele exercițiului">
+        <span class="bd-state" id="bdState"></span>
+      </div>
+      <select id="bdPitch" aria-label="Tipul terenului"></select>
+      <div class="seg"><button type="button" id="bdUndo" title="Înapoi (Ctrl+Z)">↶</button><button type="button" id="bdRedo" title="Înainte (Ctrl+Y)">↷</button></div>
+      <div class="frames"><span class="lbl">Cadre</span><span id="bdFrames"></span></div>
+      <span class="grow"></span>
+      <button type="button" class="btn sm ghost" data-act="clear" title="Șterge tot de pe cadru">Golește</button>
+      <button type="button" class="btn sm ghost" data-act="newBoardBtn">Tablă nouă</button>
+      <button type="button" class="btn sm" id="bdPng">📷 Poză</button>
+      <button type="button" class="btn sm primary" id="bdSave">Salvează</button>
+      <button type="button" class="btn sm icon" data-act="fullscreen" title="Ecran întreg">⤢</button>
+    </div>
+    <div class="board-body">
+      <div class="mtabs"><button type="button" class="on" data-mtab="tools">✎ Desen</button><button type="button" data-mtab="tray">▲ Materiale</button></div>
+      <div class="tools"><div class="tool-btns" id="bdToolBtns"></div><div class="colors" id="bdColors"></div></div>
+      <div class="stage">
+        <svg id="bdSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="bdClip"><rect id="bdClipRect"/></clipPath></defs><g clip-path="url(#bdClip)"><g id="bdPitchLayer"></g><g id="bdLayers"></g></g><g id="bdOverlay"></g></svg>
+        <div class="bd-empty" id="bdEmpty" hidden><b>Tabla e goală</b><span>Alege un material din dreapta (cercuri, conuri, scăriță…) și atinge terenul, sau desenează cu uneltele din stânga.</span></div>
+        <div class="selbar" id="bdSel" hidden></div>
+        <div class="bd-toast" id="bdToast"></div>
+      </div>
+      <aside class="tray" id="bdTray"></aside>
+    </div>
+    <div class="bd-hint" id="bdHint"></div>
+  </div>
+</section>
+</main>
+</div>
+
+<nav class="bottomnav" aria-label="Navigare">
+  <button class="active" data-page="dashboard" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="2"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg><span>Acasă</span></button>
+  <button data-page="calendar" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></button>
+  <button data-page="sessions" type="button"><svg viewBox="0 0 24 24"><path d="M9 3.5h6v3H9z"/><path d="M7.5 5H5v16h14V5h-2.5"/><path d="M8.5 11.5h7M8.5 15h5"/></svg><span>Ședințe</span></button>
+  <button data-page="library" type="button"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/></svg><span>Exerciții</span></button>
+  <button data-page="board" type="button"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M12 4.5v15"/><circle cx="12" cy="12" r="2.6"/></svg><span>Tablă</span></button>
+</nav>
+
+<!-- FERESTRE -->
+<dialog id="sessionDlg" class="dlg wide">
+  <form method="dialog" id="sessionForm">
+    <div class="dlg-head"><h2 id="sessionFormTitle">Antrenament nou</h2><button class="btn icon ghost" type="button" data-cancel aria-label="Închide">✕</button></div>
+    <div class="dlg-body">
+      <div class="grid2">
+        <label class="span2">Denumire<input id="sName" required maxlength="100" placeholder="Ex.: Posesie și presing după pierdere"></label>
+        <label>Data<input id="sDate" type="date" required></label>
+        <label>Ora<input id="sTime" type="time"></label>
+        <label>Categorie de vârstă<select id="sAge"><option>U7-U9</option><option>U10-U13</option><option>U14-U16</option><option>U17-U19</option><option>Seniori</option></select></label>
+        <label>Durată (minute)<input id="sDuration" type="number" min="1" max="300" value="90"></label>
+        <label class="span2">Obiectiv<input id="sObjective" placeholder="Ce vrei să obții în această ședință"></label>
+        <label class="span2">Loc<input id="sPlace" placeholder="Ex.: Teren sintetic 2"></label>
+      </div>
+      <div class="ex-pick">
+        <div class="panel-head"><h3>Exerciții din bibliotecă</h3><button class="btn sm" type="button" data-act="pickExercises">+ Adaugă</button></div>
+        <div id="sExList" class="sx-list"></div>
+      </div>
+      <div class="grid2">
+        <label>Încălzire<textarea id="sWarmup" placeholder="Descrierea încălzirii"></textarea></label>
+        <label>Partea principală<textarea id="sMain" placeholder="Organizare și reguli"></textarea></label>
+        <label>Revenire<textarea id="sCooldown" placeholder="Revenire și stretching"></textarea></label>
+        <label>Observații<textarea id="sNotes"></textarea></label>
+      </div>
+    </div>
+    <div class="dlg-foot"><button class="btn danger ghost" type="button" id="sDelete" hidden>Șterge</button><span class="grow"></span><button class="btn ghost" type="button" data-cancel>Renunță</button><button class="btn primary" value="ok" type="submit">Salvează</button></div>
+  </form>
+</dialog>
+
+<dialog id="pickDlg" class="dlg wide">
+  <form method="dialog">
+    <div class="dlg-head"><h2>Alege exercițiile</h2><button class="btn icon ghost" type="button" data-cancel aria-label="Închide">✕</button></div>
+    <div class="dlg-body"><input type="search" id="pickSearch" placeholder="Caută…"><div class="pick-grid" id="pickGrid"></div></div>
+    <div class="dlg-foot"><span class="muted" id="pickCount"></span><span class="grow"></span><button class="btn ghost" type="button" data-cancel>Renunță</button><button class="btn primary" value="ok">Adaugă</button></div>
+  </form>
+</dialog>
+
+<dialog id="viewDlg" class="dlg wide">
+  <div class="dlg-head"><h2 id="viewTitle"></h2><button class="btn icon ghost" type="button" data-close aria-label="Închide">✕</button></div>
+  <div class="dlg-body" id="viewBody"></div>
+  <div class="dlg-foot" id="viewFoot"></div>
+</dialog>
+
+<dialog id="exerciseDlg" class="dlg">
+  <form method="dialog" id="exerciseForm">
+    <div class="dlg-head"><h2 id="exFormTitle">Exercițiu nou</h2><button class="btn icon ghost" type="button" data-cancel aria-label="Închide">✕</button></div>
+    <div class="dlg-body">
+      <div class="ex-form-preview" id="exPreview"></div>
+      <label>Denumire<input id="eName" required maxlength="100" placeholder="Ex.: Joc de posesie 5v2"></label>
+      <div class="grid2">
+        <label>Categorie<select id="eCategory"></select></label>
+        <label>Durată (minute)<input id="eDuration" type="number" min="1" max="120" placeholder="15"></label>
+        <label>Jucători<input id="ePlayers" placeholder="Ex.: 7 (5+2)"></label>
+        <label>Spațiu<input id="eSpace" placeholder="Ex.: 20 × 20 m"></label>
+      </div>
+      <label>Descriere și reguli<textarea id="eDesc" placeholder="Organizare, reguli, variante"></textarea></label>
+      <label>Puncte de coaching<textarea id="eCoach" placeholder="Ce urmărești și corectezi"></textarea></label>
+    </div>
+    <div class="dlg-foot"><button class="btn ghost" type="button" id="eDraw">✎ Desenează pe tablă</button><span class="grow"></span><button class="btn ghost" type="button" data-cancel>Renunță</button><button class="btn primary" value="ok" type="submit">Salvează</button></div>
+  </form>
+</dialog>
+
+<dialog id="saveDlg" class="dlg">
+  <form method="dialog" id="saveForm">
+    <div class="dlg-head"><h2>Salvează în bibliotecă</h2><button class="btn icon ghost" type="button" data-cancel aria-label="Închide">✕</button></div>
+    <div class="dlg-body">
+      <div class="save-preview" id="savePreview"></div>
+      <div class="seg wide" id="saveMode"><button type="button" data-mode="update" class="on">Actualizează exercițiul</button><button type="button" data-mode="new">Exercițiu nou</button></div>
+      <label>Denumire<input id="svName" required maxlength="100"></label>
+      <label>Categorie<select id="svCategory"></select></label>
+      <label>Descriere<textarea id="svDesc" placeholder="Organizare, reguli (opțional)"></textarea></label>
+    </div>
+    <div class="dlg-foot"><span class="grow"></span><button class="btn ghost" type="button" data-cancel>Renunță</button><button class="btn primary" value="ok" type="submit">Salvează</button></div>
+  </form>
+</dialog>
+
+<dialog id="textDlg" class="dlg small">
+  <form method="dialog">
+    <div class="dlg-body"><label>Text pe tablă<input id="textInp" maxlength="60" placeholder="Ex.: Presing 5 s"></label></div>
+    <div class="dlg-foot"><span class="grow"></span><button class="btn ghost" type="button" data-cancel>Renunță</button><button class="btn primary" value="ok">Pune pe tablă</button></div>
+  </form>
+</dialog>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script src="board.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
