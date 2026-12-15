@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://training-planner.aplicatii-utile.ro/sitemap.xml
