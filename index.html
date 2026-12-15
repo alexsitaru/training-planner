@@ -19,6 +19,7 @@
   </a>
   <div class="top-actions">
     <span class="status" id="appStatus">Date salvate pe acest dispozitiv</span>
+    <button class="btn ghost sm acct-btn" id="acctBtn" type="button" title="Contul tău"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="acctLbl">Intră în cont</span></button>
     <button class="btn ghost sm" data-go="board" type="button">✎ Tablă</button>
     <button class="btn primary sm" data-act="newSession" type="button">+ Antrenament</button>
   </div>
@@ -225,9 +226,15 @@
   </form>
 </dialog>
 
+<dialog id="acctDlg" class="dlg small">
+  <div class="dlg-head"><h2 id="acctTitle">Contul tău</h2><button class="btn icon ghost" type="button" data-cancel aria-label="Închide">✕</button></div>
+  <div class="dlg-body" id="acctBody"></div>
+</dialog>
+
 <div id="printArea"></div>
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async onload="window.TPCont&&TPCont.init()"></script>
 <script src="board.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,5 +1,5 @@
 /* Training Planner – merge offline: întâi rețeaua, apoi copia salvată */
-const CACHE = "training-planner-v2";
+const CACHE = "training-planner-v3";
 const ASSETS = ["./", "./index.html", "./style.css", "./board.js", "./app.js", "./manifest.webmanifest", "./icons/icon.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

@@ -8,7 +8,7 @@ const r1 = v => Math.round(v * 10) / 10;
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- culori ---------- */
-const PAL = { red: '#e63946', blue: '#2563eb', yellow: '#facc15', orange: '#ff7a1a', white: '#f4f6f5', black: '#22262a', purple: '#8b5cf6', pink: '#ec4899', green: '#16a34a' };
+const PAL = { red: '#e63946', blue: '#2563eb', yellow: '#facc15', orange: '#ff7a1a', white: '#f4f6f5', black: '#22262a', purple: '#8b5cf6', pink: '#ec4899', green: '#16a34a', wood: '#c08a4e', teal: '#0ea5a4' };
 const PAL_ORDER = ['red', 'blue', 'yellow', 'orange', 'white', 'black', 'purple', 'pink'];
 const KIT_ORDER = ['orange', 'yellow', 'red', 'blue', 'white', 'purple', 'pink', 'black'];
 const DRAW_COLORS = ['#ffffff', '#ffd21f', '#ff4d4d', '#4d9bff', '#111111', '#ff8a1f'];
@@ -63,7 +63,7 @@ const ITEMS = {
     }
   },
   disc: {
-    label: 'Farfurioară', colors: KIT_ORDER, box: () => [-12, -8, 25, 17],
+    label: 'Copetă', colors: KIT_ORDER, box: () => [-12, -8, 25, 17],
     draw(it) {
       const c = col(it), dk = shade(c, -0.35), lt = shade(c, 0.25);
       return `<ellipse cx="1.8" cy="2.4" rx="12" ry="7" fill="${SH}"/>` +
@@ -123,6 +123,43 @@ const ITEMS = {
   },
   goal: { label: 'Poartă', colors: ['white', 'orange', 'yellow', 'black'], box: () => [-39, -36, 78, 40], draw: it => goalSVG(74, 25, col(it), 'rgba(255,255,255,.55)') },
   minigoal: { label: 'Poartă mică', colors: ['white', 'orange', 'yellow', 'black', 'red', 'blue'], box: () => [-22, -21, 44, 25], draw: it => goalSVG(40, 15, col(it), 'rgba(255,255,255,.55)') },
+  rebounder: {
+    label: 'Bancă rebound', colors: ['blue', 'wood', 'red', 'black', 'yellow', 'orange', 'white'], box: () => [-35, -27, 70, 31],
+    draw(it) {
+      const c = col(it), dk = shade(c, -0.4), lt = shade(c, 0.3);
+      let s = `<ellipse cx="3" cy="2" rx="35" ry="4" fill="${SH}"/>` +
+        `<path d="M-31 0 L-27 -24 M31 0 L27 -24" stroke="#2b2f33" stroke-width="3" stroke-linecap="round"/>` +
+        `<path d="M-33 0 H33" stroke="#2b2f33" stroke-width="3.2" stroke-linecap="round"/>` +
+        `<path d="M-30 -3 L-26.5 -24 H26.5 L30 -3Z" fill="${c}" stroke="${dk}" stroke-width="1.4" stroke-linejoin="round"/>`;
+      for (let i = 1; i < 4; i++) { const y = -3 - i * 5.25, w = 30 - i * 0.88; s += `<path d="M${r1(-w)} ${r1(y)} H${r1(w)}" stroke="${dk}" stroke-width=".9" opacity=".55"/>`; }
+      return s + `<path d="M-26.5 -24 H26.5" stroke="${lt}" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+  },
+  trx: {
+    label: 'TRX', colors: ['yellow', 'black', 'red', 'blue', 'orange'], box: () => [-15, -60, 30, 64],
+    draw(it) {
+      const c = col(it), st = it.c === 'black' ? '#3a3f44' : c;
+      return `<ellipse cx="2" cy="1.5" rx="15" ry="3" fill="${SH}"/>` +
+        `<path d="M-9 -58 H9" stroke="#6b7177" stroke-width="3" stroke-linecap="round"/>` +
+        `<circle cy="-54" r="2.6" fill="none" stroke="#9aa0a6" stroke-width="1.6"/>` +
+        `<path d="M0 -51.5 L-1.5 -44 M0 -51.5 L1.5 -44" stroke="#1f2326" stroke-width="2.6" stroke-linecap="round"/>` +
+        `<path d="M-1.5 -44 L-8 -9 M1.5 -44 L8 -9" stroke="${st}" stroke-width="2.6" stroke-linecap="round"/>` +
+        `<path d="M-1.5 -44 L-8 -9 M1.5 -44 L8 -9" stroke="#1f2326" stroke-width=".8" stroke-dasharray="3 5" opacity=".6"/>` +
+        `<rect x="-12.5" y="-9" width="9" height="4" rx="2" fill="#1f2326"/><rect x="3.5" y="-9" width="9" height="4" rx="2" fill="#1f2326"/>` +
+        `<path d="M-12 -5 Q-8 -1 -4 -5 M4 -5 Q8 -1 12 -5" fill="none" stroke="#1f2326" stroke-width="1.6"/>`;
+    }
+  },
+  mat: {
+    label: 'Saltea', colors: ['blue', 'purple', 'pink', 'black', 'teal', 'red', 'orange', 'green'], box: () => [-37, -16, 76, 34],
+    draw(it) {
+      const c = col(it), dk = shade(c, -0.35), lt = shade(c, 0.22);
+      let s = `<rect x="-34" y="-12" width="72" height="30" rx="7" fill="${SH}"/>` +
+        `<rect x="-36" y="-15" width="72" height="30" rx="7" fill="${c}" stroke="${dk}" stroke-width="1.2"/>` +
+        `<rect x="-32" y="-11" width="64" height="22" rx="4.5" fill="none" stroke="${lt}" stroke-width="1" opacity=".7"/>`;
+      for (let x = -24; x <= 24; x += 8) s += `<path d="M${x} -10 V10" stroke="${dk}" stroke-width=".8" opacity=".35"/>`;
+      return s + `<path d="M28 -15 V15" stroke="${dk}" stroke-width="2" opacity=".35"/>`;
+    }
+  },
   flag: {
     label: 'Stegulet', colors: KIT_ORDER, box: () => [-5, -40, 20, 44],
     draw(it) {
@@ -146,13 +183,18 @@ TP.TRAY = [
   ] },
   { group: 'Materiale', entries: [
     { label: 'Con', t: 'cone', p: { c: 'orange' } },
-    { label: 'Farfurioară', t: 'disc', p: { c: 'yellow' } },
+    { label: 'Copetă', t: 'disc', p: { c: 'yellow' } },
     { label: 'Jalon', t: 'pole', p: { c: 'yellow' } },
     { label: 'Cerc', t: 'hoop', p: { c: 'red' } },
     { label: 'Scăriță', t: 'ladder', p: { c: 'yellow', k: 6 } },
     { label: 'Gărduleț', t: 'hurdle', p: { c: 'orange' } },
     { label: 'Manechin', t: 'mannequin', p: { c: 'yellow' } },
-    { label: 'Stegulet', t: 'flag', p: { c: 'red' } }
+    { label: 'Stegulet', t: 'flag', p: { c: 'red' } },
+    { label: 'Bancă rebound', t: 'rebounder', p: { c: 'blue' } }
+  ] },
+  { group: 'Fitness', entries: [
+    { label: 'TRX', t: 'trx', p: { c: 'yellow' } },
+    { label: 'Saltea', t: 'mat', p: { c: 'blue' } }
   ] },
   { group: 'Porți', entries: [
     { label: 'Poartă', t: 'goal', p: { c: 'white' } },

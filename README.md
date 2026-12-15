@@ -7,7 +7,7 @@ Aplicație web (PWA) pentru antrenori: calendar, antrenamente, bibliotecă de ex
   - Terenuri: întreg, vertical (pentru telefon), jumătate, treime/careu, suprafață liberă.
   - Unelte ca în Match Analyst: Mută, Pasă (săgeată), Alergare (punctată), Conducere (ondulată), Linie, Creion, Zonă, Oval, Text, Radieră; 6 culori.
   - Săgețile se curbează trăgând de punctul din mijloc; se pot inversa, îndrepta sau schimba tipul.
-  - Materiale vectoriale: jucători (echipa A/B, portar, joker, antrenor, cu număr), minge, mingi, con, farfurioară, jalon, cerc, scăriță (număr de trepte reglabil), gărduleț, manechin, stegulet, poartă, poartă mică.
+  - Materiale vectoriale: jucători (echipa A/B, portar, joker, antrenor, cu număr), minge, mingi, con, copetă, jalon, cerc, scăriță (număr de trepte reglabil), gărduleț, manechin, stegulet, bancă rebound, poartă, poartă mică; fitness: TRX, saltea.
   - Fiecare element se mută, se rotește (↻), se mărește (⤡), își schimbă culoarea, se duplică.
   - Cadre + ▶ animație (pașii exercițiului), Înapoi/Înainte, poză PNG (partajare pe telefon), ecran întreg.
   - Salvare direct în biblioteca de exerciții; desenul apare în bibliotecă, la antrenamente și la imprimare.
@@ -16,6 +16,15 @@ Aplicație web (PWA) pentru antrenori: calendar, antrenamente, bibliotecă de ex
 - Calendar lunar adevărat, pagină de start cu săptămâna curentă și următorul antrenament.
 - Copie de siguranță: descarcă / încarcă toate datele (JSON).
 - Navigare jos pe telefon.
+
+## Conturi (decembrie 2026)
+- Același cont ca la celelalte aplicații de pe aplicatii-utile.ro (Supabase comun, e-mail + parolă).
+- Butonul „Intră în cont” din bara de sus: intrare, cont nou, parolă uitată / parolă nouă.
+- Cu cont, antrenamentele și exercițiile (cu desene) se salvează în tabelul `tp_date` (un rând pe cont)
+  și se sincronizează între dispozitive; ștergerile se propagă. Fără cont, aplicația merge ca înainte, local.
+- Planurile nu sunt pornite: `PERIOADA_TEST = true` în app.js, iar `tp_info()` întoarce planul „test”.
+  La lansare: plan din `app_subscriptions` (app = 'training'), altfel 'free'.
+- Scriptul bazei: `supabase/01_training_baza.sql` (aplicat pe 15.12.2026).
 
 ## Fișiere
 - `index.html` – structura paginilor

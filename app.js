@@ -23,7 +23,7 @@ let sessions = read('ftp_sessions', []), exercises = read('ftp_exercises', []);
 (function migrate() {
   if (!Array.isArray(sessions)) sessions = [];
   if (!Array.isArray(exercises)) exercises = [];
-  if (!exercises.length) exercises = Object.keys(TP.seeds).map((n, i) => ({ name: n, category: ['Tehnică', 'Tactică', 'Coordonare'][i], desc: ['Pase și deplasare după pasă. Jucătorul care pasează urmează mingea la conul următor.', 'Menținerea posesiei sub presiune. 5 jucători la margine, 2 la mijloc; cine pierde mingea intră la mijloc.', 'Deplasare și control corporal: scăriță (frecvență), cercuri (sărituri), slalom printre jaloane.'][i] }));
+  if (!exercises.length) exercises = Object.keys(TP.seeds).map((n, i) => ({ id: 'seed-' + (i + 1), upd: 1, name: n, category: ['Tehnică', 'Tactică', 'Coordonare'][i], desc: ['Pase și deplasare după pasă. Jucătorul care pasează urmează mingea la conul următor.', 'Menținerea posesiei sub presiune. 5 jucători la margine, 2 la mijloc; cine pierde mingea intră la mijloc.', 'Deplasare și control corporal: scăriță (frecvență), cercuri (sărituri), slalom printre jaloane.'][i] }));
   exercises.forEach((x, i) => {
     if (!x.id) x.id = uid() + i;
     if (!x.diagram && TP.seeds[x.name]) x.diagram = TP.seeds[x.name]();
@@ -32,8 +32,39 @@ let sessions = read('ftp_sessions', []), exercises = read('ftp_exercises', []);
   sessions.forEach(s => { if (!s.id) s.id = uid(); if (!Array.isArray(s.ex)) s.ex = []; });
   write('ftp_exercises', exercises); write('ftp_sessions', sessions);
 })();
-const saveSessions = () => write('ftp_sessions', sessions);
-const saveExercises = () => write('ftp_exercises', exercises);
+
+/* ---------- sincronizare cu contul: fiecare element are „upd” (ms), ștergerile rămân ca semne în „deleted” ---------- */
+let deleted = read('ftp_deleted', {});
+const keyOf = x => { const o = Object.assign({}, x); delete o.upd; return canon(o); };
+function canon(v) { return JSON.stringify(v, (k, val) => val && typeof val === 'object' && !Array.isArray(val) ? Object.keys(val).sort().reduce((o, kk) => (o[kk] = val[kk], o), {}) : val); }
+const snapMap = list => new Map(list.map(x => [x.id, keyOf(x)]));
+let lastS = snapMap(sessions), lastE = snapMap(exercises);
+function stamp(list, last) {
+  const now = Date.now(), seen = new Set();
+  list.forEach(x => { seen.add(x.id); const k = keyOf(x); if (last.get(x.id) !== k) { x.upd = now; last.set(x.id, k); } });
+  [...last.keys()].forEach(id => { if (!seen.has(id)) { deleted[id] = now; last.delete(id); } });
+}
+const saveSessions = () => { stamp(sessions, lastS); write('ftp_sessions', sessions); write('ftp_deleted', deleted); Cont.soon(); };
+const saveExercises = () => { stamp(exercises, lastE); write('ftp_exercises', exercises); write('ftp_deleted', deleted); Cont.soon(); };
+function mergeList(local, cloud, del) {
+  const m = new Map();
+  cloud.forEach(x => x && x.id && m.set(x.id, x));
+  local.forEach(x => { const o = m.get(x.id); if (!o || (x.upd || 0) > (o.upd || 0)) m.set(x.id, x); });
+  return [...m.values()].filter(x => !(del[x.id] && del[x.id] >= (x.upd || 0)));
+}
+/* primește datele din cont, le unește cu cele de pe dispozitiv și întoarce ce trebuie să ajungă în cont */
+function mergeCloud(cloud) {
+  const del = Object.assign({}, (cloud && cloud.deleted) || {});
+  Object.entries(deleted).forEach(([k, v]) => { if (!(del[k] >= v)) del[k] = v; });
+  const old = Date.now() - 180 * 864e5; Object.keys(del).forEach(k => { if (del[k] < old) delete del[k]; });
+  const S = mergeList(sessions, (cloud && cloud.sessions) || [], del), E = mergeList(exercises, (cloud && cloud.exercises) || [], del);
+  if (canon(S) !== canon(sessions) || canon(E) !== canon(exercises)) {
+    sessions = S; exercises = E; lastS = snapMap(sessions); lastE = snapMap(exercises);
+    write('ftp_sessions', sessions); write('ftp_exercises', exercises); render();
+  }
+  deleted = del; write('ftp_deleted', deleted);
+  return { v: 1, sessions: S, exercises: E, deleted: del };
+}
 const exById = id => exercises.find(x => x.id === id);
 
 /* ---------- utilitare UI ---------- */
@@ -387,11 +418,153 @@ $('importFile').addEventListener('change', async e => {
     const data = JSON.parse(await f.text());
     if (!Array.isArray(data.sessions) || !Array.isArray(data.exercises)) throw new Error('format');
     if (!confirm(`Copia are ${data.sessions.length} antrenamente și ${data.exercises.length} exerciții.\nÎnlocuiești datele de pe acest dispozitiv?`)) return;
+    exercises.forEach(x => { deleted[x.id] = Date.now(); }); sessions.forEach(x => { deleted[x.id] = Date.now(); });
     sessions = data.sessions; exercises = data.exercises;
     exercises.forEach(x => { if (!x.id) x.id = uid(); }); sessions.forEach(s => { if (!s.id) s.id = uid(); if (!Array.isArray(s.ex)) s.ex = []; });
-    saveSessions(); saveExercises(); render(); toast('Datele au fost încărcate');
+    sessions.forEach(x => { x.upd = Date.now(); delete deleted[x.id]; }); exercises.forEach(x => { x.upd = Date.now(); delete deleted[x.id]; });
+    lastS = snapMap(sessions); lastE = snapMap(exercises); saveSessions(); saveExercises(); render(); toast('Datele au fost încărcate');
   } catch { alert('Fișierul nu pare o copie Training Planner.'); }
 });
+
+
+/* ================= Cont (Supabase, același cont ca la celelalte aplicații de pe aplicatii-utile.ro) =================
+   Antrenamentele și exercițiile (cu desenele) se salvează în cont și se văd pe orice dispozitiv.
+   Fără cont, aplicația merge ca înainte, cu datele doar pe acest dispozitiv. Planurile nu sunt pornite: toți au „test”. */
+const PERIOADA_TEST = true; /* la lansarea planurilor → false */
+const SUPA_URL = 'https://ukyrcbgwecsgnkuheidz.supabase.co', SUPA_KEY = 'sb_publishable_k6327JR6f2rKWwf7gwsucA_TDZPy68U';
+const Cont = window.TPCont = (() => {
+  let sb = null, user = null, busy = false, again = false, timer = null, stare = '', info = null, mode = 'login';
+  const net = m => /fetch|network|Failed to|Load failed/i.test(String(m || ''));
+  function tr(m) {
+    m = String(m || '');
+    if (/Invalid login credentials/i.test(m)) return 'E-mail sau parolă greșită.';
+    if (/already registered|already exists/i.test(m)) return 'Există deja un cont cu acest e-mail. Apasă „Intră”.';
+    if (/Email not confirmed/i.test(m)) return 'Confirmă întâi adresa de e-mail (verifică și Spam).';
+    if (/at least 6|Password should be/i.test(m)) return 'Parola trebuie să aibă cel puțin 6 caractere.';
+    if (/rate limit|too many/i.test(m)) return 'Prea multe încercări. Mai încearcă peste câteva minute.';
+    if (/invalid.*email|valid email/i.test(m)) return 'Adresa de e-mail nu pare corectă.';
+    if (/prea mari/i.test(m)) return 'Datele sunt prea mari pentru cont. Șterge exercițiile pe care nu le mai folosești.';
+    if (net(m)) return 'Nu mă pot conecta. Verifică internetul.';
+    return 'A apărut o problemă: ' + m;
+  }
+  const STARE = { lucru: '⟳ se salvează în cont', ok: '✓ salvat în cont', offline: '● fără internet, salvez mai târziu', eroare: '⚠ nesalvat în cont' };
+  function renderTop() {
+    const b = $('acctBtn'), l = $('acctLbl'), st = $('appStatus');
+    if (!b) return;
+    b.classList.toggle('in', !!user);
+    l.textContent = user ? (user.email || 'Cont').split('@')[0] : 'Intră în cont';
+    if (user) { st.textContent = STARE[stare] || '✓ cont conectat'; st.className = 'status' + (stare === 'ok' ? ' ok' : stare === 'eroare' || stare === 'offline' ? ' warn' : ''); }
+    else { st.textContent = 'Date doar pe acest dispozitiv'; st.className = 'status'; }
+    if ($('acctDlg').open) renderBody();
+  }
+  function setStare(s) { stare = s; renderTop(); }
+  function msg(t, ok) { const el = $('acctMsg'); if (el) { el.textContent = t; el.className = 'acct-msg ' + (ok ? 'ok' : 'err'); } else toast(t); }
+  function renderBody() {
+    const body = $('acctBody');
+    if (!sb) { $('acctTitle').textContent = 'Contul tău'; body.innerHTML = `<p class="muted">Se încarcă… Dacă nu apare nimic, verifică internetul.</p>`; return; }
+    if (mode === 'parola') {
+      $('acctTitle').textContent = 'Parolă nouă';
+      body.innerHTML = `<label>Parola nouă (minim 6 caractere)<input id="aNew" type="password" autocomplete="new-password"></label>
+        <button class="btn primary" style="width:100%" type="button" data-acct="savePw">Salvează parola</button><p class="acct-msg" id="acctMsg"></p>`;
+      return;
+    }
+    if (!user) {
+      $('acctTitle').textContent = 'Intră în cont';
+      body.innerHTML = `<p class="muted" style="font-size:13.5px;margin-top:0">Cu un cont, antrenamentele și exercițiile desenate se salvează și le vezi pe telefon, tabletă sau calculator.</p>
+        <label>E-mail<input id="aEm" type="email" autocomplete="email" inputmode="email"></label>
+        <label>Parolă<input id="aPw" type="password" autocomplete="current-password" placeholder="minim 6 caractere"></label>
+        <div class="acct-row"><button class="btn primary" type="button" data-acct="in">Intră</button><button class="btn" type="button" data-acct="new">Cont nou</button></div>
+        <button class="link" type="button" data-acct="forgot" style="margin-top:8px">Am uitat parola</button>
+        <p class="acct-msg" id="acctMsg"></p>
+        <p class="acct-note">Același cont merge și la celelalte aplicații de pe aplicatii-utile.ro. Fără cont, aplicația merge în continuare, cu datele doar pe acest dispozitiv.</p>`;
+      return;
+    }
+    $('acctTitle').textContent = 'Contul tău';
+    const plan = info && info.plan && info.plan !== 'test' ? info.plan : null;
+    body.innerHTML = `<div class="acct-card"><b>${esc(user.email || '')}</b><span>${plan ? 'Plan: ' + esc(plan) + (info.valabil_pana ? ' · până la ' + esc(new Date(info.valabil_pana).toLocaleDateString('ro-RO')) : '') : PERIOADA_TEST ? 'Perioadă de test: totul e gratuit' : 'Plan gratuit'}</span></div>
+      <p style="margin:0 0 4px"><b>${esc(STARE[stare] || 'Cont conectat')}</b></p>
+      <p class="muted" style="font-size:13px">${sessions.length} antrenamente și ${exercises.length} exerciții în cont. Se salvează singure după fiecare modificare.</p>
+      <div class="acct-row"><button class="btn" type="button" data-acct="sync">⟳ Sincronizează acum</button><button class="btn ghost" type="button" data-acct="out">Ieși din cont</button></div>
+      <p class="acct-msg" id="acctMsg"></p>
+      <p class="acct-note">Dacă ieși din cont, datele rămân și pe acest dispozitiv.</p>`;
+  }
+  const val = () => ({ em: (($('aEm') || {}).value || '').trim(), pw: ($('aPw') || {}).value || '' });
+  async function act(a) {
+    if (!sb) return;
+    const v = val();
+    if (a === 'in') {
+      if (!v.em || !v.pw) return msg('Scrie e-mailul și parola.');
+      msg('Se verifică…', true);
+      const { data, error } = await sb.auth.signInWithPassword({ email: v.em, password: v.pw });
+      if (error) return msg(tr(error.message));
+      await enter(data.user, true);
+    } else if (a === 'new') {
+      if (!v.em || v.pw.length < 6) return msg('Scrie e-mailul și o parolă de minim 6 caractere.');
+      msg('Se creează contul…', true);
+      const { data, error } = await sb.auth.signUp({ email: v.em, password: v.pw, options: { emailRedirectTo: location.origin } });
+      if (error) return msg(tr(error.message));
+      if (data.session) await enter(data.user, true);
+      else msg('Ți-am trimis un e-mail de confirmare. Apasă linkul din el (verifică și Spam), apoi intră aici.', true);
+    } else if (a === 'forgot') {
+      if (!v.em) return msg('Scrie întâi adresa de e-mail.');
+      const { error } = await sb.auth.resetPasswordForEmail(v.em, { redirectTo: location.origin });
+      msg(error ? tr(error.message) : 'Ți-am trimis pe e-mail un link pentru parolă nouă.', !error);
+    } else if (a === 'savePw') {
+      const pw = ($('aNew') || {}).value || '';
+      if (pw.length < 6) return msg('Parola trebuie să aibă cel puțin 6 caractere.');
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) return msg(tr(error.message));
+      mode = 'login'; renderBody(); toast('Parola a fost schimbată.');
+    } else if (a === 'sync') { await sync(); msg(stare === 'ok' ? 'Totul e salvat în cont.' : STARE[stare] || '', stare === 'ok'); }
+    else if (a === 'out') { await sb.auth.signOut(); user = null; info = null; stare = ''; renderTop(); renderBody(); toast('Ai ieșit din cont. Datele rămân pe acest dispozitiv.'); }
+  }
+  async function enter(u, fromForm) {
+    const first = !user; user = u; renderTop();
+    try { const r = await sb.rpc('tp_info'); if (!r.error) info = r.data; } catch (e) { }
+    await sync();
+    if (fromForm) { renderBody(); if (stare === 'ok') toast('Ai intrat în cont. Datele se salvează în cont.'); }
+    else if (first && stare === 'ok') renderTop();
+  }
+  async function init() {
+    if (sb || !window.supabase || !window.supabase.createClient) return;
+    sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'tp-auth' } });
+    sb.auth.onAuthStateChange((ev, ses) => {
+      if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { mode = 'parola'; openAcct(); }, 300);
+      if (ev === 'SIGNED_IN' && ses && !user) enter(ses.user);
+      if (ev === 'SIGNED_OUT') { user = null; renderTop(); }
+    });
+    let ses = null; try { ses = (await sb.auth.getSession()).data.session; } catch (e) { }
+    if (ses) await enter(ses.user); else renderTop();
+    if (/^#(access_token|error|type=)/.test(location.hash)) history.replaceState(null, '', location.pathname + '#dashboard');
+  }
+  async function sync() {
+    if (!sb || !user) return;
+    if (!navigator.onLine) { setStare('offline'); return; }
+    if (busy) { again = true; return; }
+    busy = true; setStare('lucru');
+    try {
+      const r = await sb.from('tp_date').select('data').eq('user_id', user.id).maybeSingle();
+      if (r.error) throw r.error;
+      const cloud = (r.data && r.data.data) || null;
+      const out = mergeCloud(cloud || {});
+      if (!cloud || canon(out) !== canon({ v: 1, sessions: cloud.sessions || [], exercises: cloud.exercises || [], deleted: cloud.deleted || {} })) {
+        const u = await sb.from('tp_date').upsert({ user_id: user.id, data: out });
+        if (u.error) throw u.error;
+      }
+      setStare('ok');
+    } catch (e) { console.error('sync', e); setStare(net(e.message) ? 'offline' : 'eroare'); if (!net(e.message) && $('acctDlg').open) msg(tr(e.message)); }
+    finally { busy = false; if (again) { again = false; setTimeout(sync, 500); } }
+  }
+  function soon() { if (!user) return; clearTimeout(timer); timer = setTimeout(sync, 2500); }
+  function openAcct() { renderBody(); const d = $('acctDlg'); if (!d.open) d.showModal(); }
+  $('acctBtn').addEventListener('click', () => { if (mode !== 'parola') mode = 'login'; openAcct(); });
+  $('acctBody').addEventListener('click', e => { const b = e.target.closest('[data-acct]'); if (b) act(b.dataset.acct); });
+  $('acctBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); act(e.target.id === 'aNew' ? 'savePw' : 'in'); } });
+  addEventListener('online', () => sync());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+  setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+  return { init, sync, soon, renderTop, get user() { return user; } };
+})();
 
 /* ---------- pornire ---------- */
 TP.Board.init();
@@ -399,6 +572,8 @@ const start = (location.hash || '').slice(1);
 showPage(['dashboard', 'calendar', 'sessions', 'library', 'board'].includes(start) ? start : 'dashboard', true);
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== page && $(h)) showPage(h, true); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(() => { $('appStatus').textContent = 'Merge și offline · date pe acest dispozitiv'; }).catch(() => { }));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
 }
+Cont.renderTop();
+if (window.supabase) Cont.init();
 })();
